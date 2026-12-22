@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PianoScribe</title>
+<meta name="claude:search" content="A phone app that turns a recording of a song into a piano version and printable piano sheet music. You pick a recording of a song playing from Spotify or YouTube, choose a piano arrangement or a full transcription, paste lyrics, and get sheet music with chords, lyrics and a piano audio track. Dark blue screen with an ivory piano keyboard; also called a song-to-piano converter or sheet music maker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PianoScribe">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#121722">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#121722;--panel:#1b2230;--line:#2c3547;--ink:#f4efe4;--mute:#aab1bf;--acc:#ff6b4a;--key:#f4efe4}
+:root[data-theme=light]{color-scheme:light;--bg:#f4efe4;--panel:#fffdf8;--line:#ddd5c4;--ink:#161b26;--mute:#5d6472;--key:#fffdf8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2{font-family:Outfit,system-ui,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:22px 18px 0;max-width:720px;margin:auto}
+header h1{font-size:38px}
+header p{margin:6px 0 0;color:var(--mute)}
+.keys{display:flex;height:120px;margin:18px 0 0;position:relative;gap:3px}
+.keys i{flex:1;background:var(--key);border-radius:0 0 8px 8px;transition:background .3s}
+.keys b{position:absolute;top:0;width:7%;height:62%;background:#0b0e15;border-radius:0 0 5px 5px;transition:background .3s}
+.keys .on{background:var(--acc)}
+</style>
+<header>
+  <h1>PianoScribe</h1>
+  <p>Song → piano version → piano sheet music, all on your iPhone.</p>
+  <div class="keys" id="keys" aria-hidden="true"></div>
+</header>
+
+<style>
+main{max-width:720px;margin:auto;padding:14px 14px 40px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}
+section h2{font-size:22px;margin-bottom:10px}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+input[type=text],input[type=url],input[type=number],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-height:44px}
+textarea{min-height:130px;resize:vertical}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-decoration:none;font-weight:600}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#1a0d08;width:100%;font-size:18px;min-height:56px}
+.btn:disabled{opacity:.5}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.seg label{margin:0;display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:6px;color:var(--ink);cursor:pointer;font-weight:600;font-size:15px}
+.seg input{position:absolute;opacity:0}
+.seg label:has(input:checked){background:var(--acc);color:#1a0d08}
+.check{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:44px}
+.check input{width:22px;height:22px;accent-color:var(--acc)}
+.how{margin:0;padding-left:20px;color:var(--mute);font-size:15px}
+.how li{margin:4px 0}
+.file{font-size:14px;color:var(--mute);margin-top:8px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+</style>
+<main>
+<section>
+  <h2>1 · Get the song</h2>
+  <label for="link">Spotify or YouTube link (optional)</label>
+  <input id="link" type="url" placeholder="Paste a song link to open it" inputmode="url">
+  <div class="btns"><a class="btn" id="openLink" href="#" hidden>Open the song ↗</a></div>
+  <ol class="how">
+    <li>Play the song in Spotify or YouTube.</li>
+    <li>Record it: start <b>Screen Recording</b> in Control Center, or record a <b>Voice Memo</b> while it plays on a speaker.</li>
+    <li>Pick that recording here.</li>
+  </ol>
+  <div class="btns">
+    <label class="btn" for="file" style="margin:0;color:var(--ink)">Choose recording</label>
+    <input id="file" type="file" accept="audio/*,video/*" hidden>
+    <button class="btn" id="rec" type="button" hidden>● Record now</button>
+    <button class="btn" id="demo" type="button">Try the demo song</button>
+  </div>
+  <div class="file" id="fileName">No recording chosen yet.</div>
+  <div class="row">
+    <div><label for="title">Title</label><input id="title" type="text" autocomplete="off"></div>
+    <div><label for="artist">Artist</label><input id="artist" type="text" autocomplete="off"></div>
+  </div>
+</section>
+
+<section>
+  <h2>2 · Piano version</h2>
+  <div class="seg" role="radiogroup" aria-label="Mode">
+    <label><input type="radio" name="mode" id="modeArr" value="arrangement" checked>Piano arrangement<br><small style="font-weight:400">melody + chords</small></label>
+    <label><input type="radio" name="mode" id="modeFull" value="full">Full transcription<br><small style="font-weight:400">every note heard</small></label>
+  </div>
+  <label for="lyrics">Lyrics (one sung line per row)</label>
+  <textarea id="lyrics" placeholder="Paste the song's lyrics to put them under the notes"></textarea>
+  <details>
+    <summary>More options</summary>
+    <div class="row">
+      <div><label for="lh">Left hand</label><select id="lh"><option value="ballad">Broken chords</option><option value="block">Block chords</option><option value="pop">Root and octave</option></select></div>
+      <div><label for="meter">Time signature</label><select id="meter"><option value="auto">Auto</option><option>4/4</option><option>3/4</option><option>2/4</option></select></div>
+      <div><label for="detail">Rhythm</label><select id="detail"><option value="detailed">Detailed (16ths)</option><option value="simple">Simple (8ths)</option></select></div>
+      <div><label for="lyrBar">Singing starts in bar</label><input id="lyrBar" type="number" min="0" inputmode="numeric" placeholder="Auto"></div>
+      <div><label for="lyrPos">Lyrics</label><select id="lyrPos"><option value="below">Under the bass staff</option><option value="between">Between the staves</option></select></div>
+    </div>
+    <label class="check"><input type="checkbox" id="harmony" checked> Harmony notes under the melody</label>
+    <label class="check"><input type="checkbox" id="repeats" checked> Repeat signs and D.S. al Coda</label>
+    <label class="check"><input type="checkbox" id="pedal" checked> Pedal marks</label>
+  </details>
+</section>
+
+<section>
+  <button class="btn main" id="go" type="button" disabled>Make piano sheet music</button>
+  <div id="status" style="margin-top:12px;color:var(--mute)" aria-live="polite">Choose a recording to begin.</div>
+</section>
+</main>
+
+<style>
+#results{max-width:980px;margin:auto;padding:0 14px 60px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:6px 0 14px}
+.facts div{font-size:14px;color:var(--mute)}
+.facts b{display:block;font-family:Outfit,sans-serif;font-size:24px;color:var(--ink)}
+audio{width:100%;margin:6px 0 4px}
+.pages{display:grid;gap:14px;margin-top:14px}
+.pages div{background:#fff;border-radius:6px;overflow:hidden;box-shadow:0 2px 14px #0005}
+.pages svg{display:block;width:100%;height:auto}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+</style>
+<div id="results" hidden>
+  <section>
+    <h2 id="resTitle">Your piano sheet</h2>
+    <div class="facts" id="facts"></div>
+    <audio id="player" controls></audio>
+    <div class="btns">
+      <button class="btn" type="button" id="dlPdf">Save PDF</button>
+      <button class="btn" type="button" id="dlWav">Save piano audio</button>
+      <button class="btn" type="button" id="dlMid">Save MIDI</button>
+      <button class="btn" type="button" id="dlXml">Save MusicXML</button>
+    </div>
+    <div class="note" id="dlNote"></div>
+  </section>
+  <div class="pages" id="pages"></div>
+</div>
+
+<script src="vendor/libs.js"></script>
+<script src="vendor/bp-model.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script type="module" src="js/app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
